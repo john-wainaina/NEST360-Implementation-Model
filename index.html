@@ -1203,6 +1203,32 @@ details.strat[open]>summary .sname::before{transform:rotate(90deg)}
 .info-stat-big{font-family:'Fraunces',serif;font-weight:700;font-size:56px;line-height:1;margin:0;color:var(--impact-ink,#4A2C06)}
 .info-stat-label{font-size:17px;font-weight:600;margin:8px 0 0;color:var(--ink)}
 .info-stat-note{font-size:13.5px;line-height:1.45;margin:8px 0 0;color:var(--ink-soft)}
+
+/* Guided tour */
+.sidebar-tour{all:unset;box-sizing:border-box;cursor:pointer;margin-top:14px;padding:10px 14px;border:1.5px solid var(--rule);border-radius:10px;font:600 15px 'Public Sans',system-ui,sans-serif;color:var(--brand-navy);background:var(--paper-raised);text-align:center}
+.sidebar-tour:hover{border-color:var(--brand-teal)}
+.sidebar-tour:focus-visible,.tour-btn:focus-visible,.tour-skip:focus-visible{outline:3px solid var(--brand-teal);outline-offset:2px}
+@media (max-width:880px){.sidebar-tour{margin-top:0;margin-left:4px;white-space:nowrap;padding:8px 12px}}
+.tour-layer{position:fixed;inset:0;z-index:100000}
+.tour-layer[hidden]{display:none}
+.tour-block{position:absolute;inset:0}
+.tour-dim{position:absolute;inset:0;background:rgba(8,22,30,.66)}
+.tour-spot{position:absolute;border-radius:14px;box-shadow:0 0 0 9999px rgba(8,22,30,.66),0 0 0 3px var(--brand-teal);pointer-events:none;transition:left .3s ease,top .3s ease,width .3s ease,height .3s ease}
+.tour-card{position:absolute;width:min(380px,calc(100vw - 24px));background:var(--paper-raised);color:var(--ink);border-radius:18px;padding:22px 22px 18px;box-shadow:0 18px 50px rgba(0,0,0,.35);font-family:'Public Sans',system-ui,sans-serif}
+.tour-card.center{left:50%;top:50%;transform:translate(-50%,-50%);width:min(460px,calc(100vw - 24px))}
+.tour-count{margin:0 0 6px;font:600 12px 'IBM Plex Mono',monospace;letter-spacing:.08em;text-transform:uppercase;color:var(--brand-teal)}
+.tour-title{margin:0 0 8px;font:700 22px/1.25 'Fraunces',serif;color:var(--ink)}
+.tour-text{margin:0 0 16px;font-size:16.5px;line-height:1.55;color:var(--ink)}
+.tour-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.tour-btn{all:unset;box-sizing:border-box;cursor:pointer;font:600 15px 'Public Sans',system-ui,sans-serif;padding:10px 18px;border-radius:999px;border:1.5px solid var(--brand-navy);color:var(--brand-navy);background:#fff}
+.tour-btn.primary{background:var(--brand-navy);color:#fff}
+.tour-btn[hidden]{display:none}
+.tour-skip{all:unset;box-sizing:border-box;cursor:pointer;margin-left:auto;font:600 14px 'Public Sans',system-ui,sans-serif;color:var(--ink-soft);text-decoration:underline;text-underline-offset:3px;padding:6px 4px}
+.tour-dots{display:flex;gap:6px;margin:0 0 14px}
+.tour-dot{width:8px;height:8px;border-radius:50%;background:var(--rule)}
+.tour-dot.on{background:var(--brand-teal)}
+@media (max-width:640px){.tour-card:not(.center){left:12px!important;right:12px;top:auto!important;bottom:12px;width:auto}.tour-title{font-size:20px}.tour-text{font-size:16px}}
+@media (prefers-reduced-motion:reduce){.tour-spot{transition:none}}
 </style>
 </head>
 <body>
@@ -1228,6 +1254,7 @@ details.strat[open]>summary .sname::before{transform:rotate(90deg)}
       <button class="sidebar-link" data-page="resources">Resources</button>
       <button class="sidebar-link" data-page="downloads">Downloads</button>
       <button class="sidebar-link" data-page="contact">Contact</button>
+      <button type="button" class="sidebar-tour" id="tourOpen">Take the tour</button>
     </nav>
     <div class="sidebar-foot">
       <p>An interactive companion to NEST360's implementation model.</p>
@@ -2593,6 +2620,149 @@ document.addEventListener('click', e => {
   document.addEventListener('keydown', e => {
     if(e.key === 'Escape' && !btn.hidden && !document.getElementById('panel').classList.contains('open')) closeTarget();
   });
+})();
+
+/* Guided tour: a short first-visit walkthrough of the site, skippable, reopened from the menu */
+(function(){
+  const KEY = 'nest360-tour-v1';
+  const get = () => { try{ return localStorage.getItem(KEY); }catch(e){ return window.__tourSeen || null; } };
+  const set = v => { try{ localStorage.setItem(KEY, v); }catch(e){ window.__tourSeen = v; } };
+  const narrow = () => window.innerWidth <= 880;
+  const q = s => document.querySelector(s);
+  const toModel = () => { showPage('model'); showOverview(); };
+  const STEPS = [
+    { title:'Your map', text:'Use the menu to jump to any stage of the model, or to Resources and Downloads.',
+      target:'.sidebar-nav', before: toModel },
+    { title:'Overview or Details', text:'Overview shows the whole model at a glance. Details opens each stage in full. Switch between them at any time.',
+      target:'.tier-tabs', before: toModel },
+    { title:'Start with the barriers', text:'Implementation Factors are the conditions that decide whether good newborn care can take hold. Each one is a barrier, a facilitator, or both.',
+      target:'.sidebar-sublink[data-section="factors"]', alt:'.node[data-key="factors"]', before: toModel },
+    { title:'Strategies built in response', text:'NEST360 developed its strategies in response to those barriers. Open any group to read what was done, at which level, and who was involved.',
+      target:'.sidebar-sublink[data-section="strategies"]', alt:'.node[data-key="strategies"]', before: toModel },
+    { title:'Find what fits your setting', text:'Choose your level and area, and see the matching strategies together, so you can decide what to adopt as it is and what to adapt.',
+      target:'#sx_goFind', before: () => { showPage('model'); showDetails(); }, center:true },
+    { title:'Why it works, and what it achieved', text:'Mechanisms explain why strategies work. Outcomes show what to measure. Impact shows what has been achieved so far.',
+      target:['.sidebar-sublink[data-section="mechanisms"]','.sidebar-sublink[data-section="outcomes"]','.sidebar-sublink[data-section="impact"]'],
+      alt:['.node[data-key="mechanisms"]','.node[data-key="outcomes"]','.node[data-key="impact"]'], before: toModel },
+    { title:'Take it further', text:'Resources and Downloads hold the supporting material you need to adopt, adapt and learn from this approach.',
+      target:['.sidebar-link[data-page="resources"]','.sidebar-link[data-page="downloads"]'], before: toModel }
+  ];
+  let layer, spot, card, idx = -1, opener = null, raf = 0;
+  function build(){
+    layer = document.createElement('div'); layer.className = 'tour-layer'; layer.hidden = true;
+    layer.innerHTML = '<div class="tour-block"></div><div class="tour-dim" id="tourDim"></div><div class="tour-spot" id="tourSpot" hidden></div><div class="tour-card" id="tourCard" role="dialog" aria-modal="true" aria-labelledby="tourTitle"><p class="tour-count" id="tourCount"></p><h2 class="tour-title" id="tourTitle"></h2><p class="tour-text" id="tourText"></p><div class="tour-dots" id="tourDots"></div><div class="tour-actions"><button type="button" class="tour-btn" id="tourBack">Back</button><button type="button" class="tour-btn primary" id="tourNext">Next</button><button type="button" class="tour-skip" id="tourSkip">Skip tour</button></div></div>';
+    document.body.appendChild(layer);
+    spot = layer.querySelector('#tourSpot'); card = layer.querySelector('#tourCard');
+    layer.querySelector('#tourNext').addEventListener('click', () => go(idx + 1));
+    layer.querySelector('#tourBack').addEventListener('click', () => go(idx - 1));
+    layer.querySelector('#tourSkip').addEventListener('click', () => close('skipped'));
+  }
+  function rectOf(sel){
+    const list = (Array.isArray(sel) ? sel : [sel]).map(s => q(s)).filter(Boolean);
+    const rs = list.map(e => e.getBoundingClientRect()).filter(r => r.width > 0 && r.height > 0);
+    if(!rs.length) return null;
+    const l = Math.min(...rs.map(r => r.left)), tp = Math.min(...rs.map(r => r.top));
+    return { left:l, top:tp, right:Math.max(...rs.map(r => r.right)), bottom:Math.max(...rs.map(r => r.bottom)) };
+  }
+  function pick(step){
+    let r = rectOf(step.target);
+    if(!r && step.alt){ r = rectOf(step.alt); return r ? { sel: step.alt, r } : null; }
+    return r ? { sel: step.target, r } : null;
+  }
+  function place(){
+    cancelAnimationFrame(raf);
+    raf = requestAnimationFrame(() => {
+      if(idx < 0 || layer.hidden) return;
+      const s = STEPS[idx];
+      const found = pick(s);
+      const dim = layer.querySelector('#tourDim');
+      if(!found){ spot.hidden = true; dim.style.display = ''; card.classList.add('center'); card.style.left = card.style.top = ''; return; }
+      const r = found.r, pad = 8;
+      dim.style.display = 'none';
+      spot.hidden = false;
+      spot.style.left = (r.left - pad) + 'px'; spot.style.top = (r.top - pad) + 'px';
+      spot.style.width = (r.right - r.left + 2*pad) + 'px'; spot.style.height = (r.bottom - r.top + 2*pad) + 'px';
+      card.classList.remove('center');
+      if(window.innerWidth <= 640){ card.style.left = card.style.top = ''; return; }
+      const vw = window.innerWidth, vh = window.innerHeight, cw = card.offsetWidth, ch = card.offsetHeight, gap = 18;
+      let x, y;
+      if(r.left < 300 && vw - r.right > cw + 30){ x = r.right + pad + gap; y = Math.min(Math.max(12, r.top), vh - ch - 12); }
+      else if(r.bottom + pad + gap + ch < vh){ x = r.left + (r.right - r.left)/2 - cw/2; y = r.bottom + pad + gap; }
+      else { x = r.left + (r.right - r.left)/2 - cw/2; y = Math.max(12, r.top - pad - gap - ch); }
+      x = Math.min(Math.max(12, x), vw - cw - 12); y = Math.min(Math.max(12, y), vh - ch - 12);
+      card.style.left = x + 'px'; card.style.top = y + 'px';
+    });
+  }
+  function fill(){
+    const welcome = idx < 0, total = STEPS.length;
+    const $ = id => layer.querySelector(id);
+    if(welcome){
+      $('#tourCount').textContent = 'Quick tour, about one minute';
+      $('#tourTitle').textContent = 'Welcome to the NEST360 Implementation Model';
+      $('#tourText').textContent = 'Take a short tour of how to move around this site, or skip it and explore on your own. You can start the tour again at any time from the menu.';
+      $('#tourDots').innerHTML = ''; $('#tourBack').hidden = true;
+      $('#tourNext').textContent = 'Start tour'; $('#tourSkip').textContent = 'Skip';
+      return;
+    }
+    const s = STEPS[idx];
+    $('#tourCount').textContent = 'Step ' + (idx + 1) + ' of ' + total;
+    $('#tourTitle').textContent = s.title; $('#tourText').textContent = s.text;
+    $('#tourDots').innerHTML = STEPS.map((_, i) => '<span class="tour-dot' + (i === idx ? ' on' : '') + '"></span>').join('');
+    $('#tourBack').hidden = idx === 0;
+    $('#tourNext').textContent = idx === total - 1 ? 'Finish' : 'Next';
+    $('#tourSkip').textContent = 'Skip tour';
+  }
+  function go(n){
+    if(n >= STEPS.length){ close('done'); return; }
+    if(n < 0) n = 0;
+    idx = n;
+    const s = STEPS[idx];
+    if(s.before) s.before();
+    fill();
+    const found = pick(s);
+    if(found){
+      const el = q(Array.isArray(found.sel) ? found.sel[0] : found.sel);
+      const r = found.r;
+      if(el && (r.top < 80 || r.bottom > window.innerHeight - 80)){ el.scrollIntoView({ block: narrow() ? 'start' : 'center' }); }
+    }
+    place();
+    layer.querySelector('#tourNext').focus({ preventScroll:true });
+  }
+  function open(fromWelcome){
+    if(!layer) build();
+    opener = document.activeElement;
+    idx = fromWelcome ? -1 : 0;
+    layer.hidden = false;
+    if(fromWelcome){ fill(); spot.hidden = true; layer.querySelector('#tourDim').style.display = ''; card.classList.add('center'); layer.querySelector('#tourNext').focus({ preventScroll:true }); }
+    else { go(0); }
+  }
+  function close(state){
+    set(state);
+    const started = idx >= 0;
+    layer.hidden = true; idx = -1;
+    if(started){ toModel(); window.scrollTo(0, 0); }
+    if(opener && opener.focus) try{ opener.focus({ preventScroll:true }); }catch(e){}
+  }
+  window.addEventListener('resize', place);
+  window.addEventListener('scroll', place, { passive:true });
+  document.addEventListener('keydown', e => {
+    if(!layer || layer.hidden) return;
+    if(e.key === 'Escape'){ e.preventDefault(); e.stopImmediatePropagation(); close('skipped'); }
+    else if(e.key === 'ArrowRight' && idx >= 0){ e.stopImmediatePropagation(); go(idx + 1); }
+    else if(e.key === 'ArrowLeft' && idx > 0){ e.stopImmediatePropagation(); go(idx - 1); }
+    else if(e.key === 'Tab'){
+      const f = [...card.querySelectorAll('button')].filter(b => !b.hidden);
+      const first = f[0], last = f[f.length - 1];
+      if(e.shiftKey && document.activeElement === first){ e.preventDefault(); last.focus(); }
+      else if(!e.shiftKey && document.activeElement === last){ e.preventDefault(); first.focus(); }
+    }
+  }, true);
+  document.addEventListener('click', e => {
+    if(layer && !layer.hidden && layer.querySelector('#tourNext') === e.target.closest('button') && idx < 0){ e.stopImmediatePropagation(); go(0); }
+  }, true);
+  document.getElementById('tourOpen').addEventListener('click', () => open(false));
+  /* First visit: offer the tour once the page has settled */
+  window.addEventListener('load', () => { if(!get()) setTimeout(() => open(true), 700); });
 })();
 </script>
 
